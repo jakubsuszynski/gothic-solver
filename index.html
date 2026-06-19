@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Puzzle Solver BFS</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #171511;
+      --panel: rgba(38, 34, 29, 0.94);
+      --panel-strong: rgba(29, 25, 21, 0.98);
+      --surface: rgba(255, 246, 226, 0.07);
+      --surface-strong: rgba(255, 246, 226, 0.11);
+      --border: rgba(183, 172, 149, 0.34);
+      --border-strong: rgba(211, 196, 164, 0.48);
+      --text: #efe4cf;
+      --text-strong: #fff7ea;
+      --muted: #c4b59d;
+      --accent: #b19362;
+      --accent-2: #6c7b8d;
+      --danger: #b87f6a;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #15120f;
+      color: var(--text);
+    }
+
+    .page {
+      width: min(1680px, calc(100% - 16px));
+      margin: 0 auto;
+      padding: 8px 0 10px;
+    }
+
+    .topbar,
+    .layout {
+      display: grid;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      box-shadow:
+        0 14px 34px rgba(0, 0, 0, 0.28),
+        inset 0 1px 0 rgba(255, 251, 241, 0.04);
+      backdrop-filter: blur(18px);
+    }
+
+    .topbar {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    .eyebrow {
+      margin-bottom: 2px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .title {
+      font-size: clamp(1rem, 2vw, 1.45rem);
+      line-height: 1.1;
+      color: var(--text-strong);
+    }
+
+    .muted { color: var(--muted); }
+
+    h2,
+    h3,
+    strong {
+      color: var(--text-strong);
+    }
+
+    .stack { display: grid; gap: 8px; }
+
+    .toolbar,
+    .buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    label {
+      display: grid;
+      gap: 4px;
+      font-weight: 600;
+      color: #d8cdbb;
+      font-size: 0.9rem;
+    }
+
+    input,
+    button {
+      font: inherit;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: rgba(18, 16, 14, 0.98);
+      color: var(--text);
+      padding: 6px 8px;
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255, 251, 241, 0.03);
+    }
+
+    input:focus {
+      border-color: rgba(202, 172, 120, 0.9);
+      box-shadow: 0 0 0 3px rgba(177, 147, 98, 0.2);
+    }
+
+    small {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      padding: 6px 10px;
+      color: white;
+      font-weight: 700;
+      transition: transform 140ms ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+
+    .primary {
+      background: #8d7655;
+      box-shadow: 0 10px 20px rgba(94, 86, 71, 0.28);
+    }
+
+    .secondary {
+      background: rgba(255, 248, 235, 0.1);
+      color: var(--text);
+    }
+
+    .tag,
+    .message,
+    .stat,
+    .code-box {
+      border-radius: 10px;
+      background: var(--surface);
+      padding: 8px 10px;
+    }
+
+    .tag {
+      white-space: nowrap;
+      align-self: start;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 246, 226, 0.08);
+      color: var(--text-strong);
+    }
+
+    .tag strong {
+      color: #fff2cf;
+    }
+
+    .moves-list,
+    .initial-state-grid,
+    .stats {
+      display: grid;
+      gap: 6px;
+    }
+
+    .initial-state-grid {
+      gap: 6px;
+    }
+
+    .moves-list {
+      gap: 10px;
+    }
+
+    .mobile-state-list,
+    .mobile-move-list,
+    .mobile-result-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .mobile-state-card,
+    .mobile-move-card,
+    .mobile-result-card {
+      display: grid;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid rgba(146, 137, 122, 0.22);
+      border-radius: 10px;
+      background: rgba(255, 246, 226, 0.03);
+    }
+
+    .mobile-state-card strong,
+    .mobile-move-card strong,
+    .mobile-result-card strong {
+      color: #d8cdbb;
+      font-size: 0.84rem;
+    }
+
+    .mobile-state-options {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .mobile-move-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mobile-move-cell {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .mobile-move-cell span {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .mobile-result-card small {
+      color: var(--muted);
+      font-size: 0.74rem;
+    }
+
+    .initial-state-matrix {
+      width: 100%;
+      min-width: 520px;
+      table-layout: fixed;
+      font-size: 0.76rem;
+    }
+
+    .initial-state-matrix th,
+    .initial-state-matrix td {
+      text-align: center;
+      vertical-align: middle;
+      padding: 4px 5px;
+    }
+
+    .initial-state-matrix th:first-child,
+    .initial-state-matrix td:first-child {
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .state-axis {
+      font-weight: 700;
+      color: #b8a182;
+      min-width: 42px;
+      font-size: 0.74rem;
+    }
+
+    .state-option {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .state-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .state-option span {
+      display: inline-grid;
+      place-items: center;
+      min-width: 34px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(146, 137, 122, 0.24);
+      background: rgba(255, 246, 226, 0.04);
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      transition:
+        background 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease,
+        transform 140ms ease;
+    }
+
+    .state-option span:hover {
+      transform: translateY(-1px);
+      color: var(--text);
+    }
+
+    .state-option input:focus-visible + span {
+      border-color: rgba(141, 122, 95, 0.86);
+      box-shadow: 0 0 0 3px rgba(141, 122, 95, 0.16);
+    }
+
+    .state-option input:checked + span {
+      color: #f7f3ea;
+      border-color: rgba(180, 192, 207, 0.88);
+      background: rgba(101, 112, 123, 0.9);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(20, 18, 15, 0.18);
+    }
+
+    .moves-help {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .moves-help strong {
+      color: #d8cdbb;
+    }
+
+    .config-card,
+    .result-card {
+      width: 100%;
+    }
+
+    .result-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(260px, 3fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .result-main,
+    .history-panel {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+
+    .history-item {
+      display: grid;
+      gap: 6px;
+      padding: 10px;
+      border: 1px solid rgba(183, 172, 149, 0.24);
+      border-radius: 12px;
+      background: rgba(255, 246, 226, 0.04);
+      box-shadow: inset 0 1px 0 rgba(255, 251, 241, 0.03);
+    }
+
+    .history-item-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .history-item-title {
+      min-width: 0;
+    }
+
+    .history-restore {
+      display: grid;
+      gap: 6px;
+      width: 100%;
+      text-align: left;
+      color: var(--text);
+      padding: 0;
+      background: transparent;
+      border: 0;
+    }
+
+    .history-item:hover {
+      border-color: rgba(210, 192, 154, 0.56);
+      transform: translateY(-1px);
+    }
+
+    .history-item strong,
+    .history-item small {
+      display: block;
+    }
+
+    .history-item small {
+      color: var(--muted);
+    }
+
+    .history-item .code-box {
+      margin: 0;
+      max-height: 220px;
+      font-size: 0.76rem;
+    }
+
+    .history-delete {
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(184, 127, 106, 0.18);
+      color: #f0d1c5;
+      flex: 0 0 auto;
+    }
+
+    .history-delete:hover {
+      background: rgba(184, 127, 106, 0.3);
+    }
+
+    .moves-matrix {
+      width: 100%;
+      min-width: 0;
+      table-layout: fixed;
+    }
+
+    .moves-matrix th,
+    .moves-matrix td {
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .moves-matrix th:first-child,
+    .moves-matrix td:first-child {
+      text-align: left;
+      white-space: normal;
+    }
+
+    .moves-axis {
+      font-weight: 700;
+      color: #dec39c;
+      min-width: 220px;
+    }
+
+    .matrix-cell {
+      min-width: 0;
+    }
+
+    .matrix-placeholder {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: rgba(141, 122, 95, 0.22);
+      border: 1px solid rgba(141, 122, 95, 0.46);
+      color: #f0e3cb;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .option-group {
+      display: inline-grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
+      padding: 2px;
+      border-radius: 999px;
+      background: rgba(255, 246, 226, 0.04);
+      border: 1px solid rgba(146, 137, 122, 0.18);
+    }
+
+    .move-option {
+      position: relative;
+      display: flex;
+      width: 100%;
+    }
+
+    .move-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .move-option span {
+      display: inline-grid;
+      place-items: center;
+      width: 100%;
+      min-width: 34px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      transition:
+        background 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease,
+        transform 140ms ease;
+    }
+
+    .move-option span:hover {
+      transform: translateY(-1px);
+      color: var(--text);
+    }
+
+    .move-option input:focus-visible + span {
+      border-color: rgba(141, 122, 95, 0.86);
+      box-shadow: 0 0 0 3px rgba(141, 122, 95, 0.16);
+    }
+
+    .move-option input:checked + span {
+      color: white;
+      border-color: rgba(130, 139, 150, 0.82);
+      background: rgba(101, 112, 123, 0.9);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(20, 18, 15, 0.18);
+    }
+
+    .move-option input:disabled + span {
+      cursor: default;
+      opacity: 0.92;
+    }
+
+    .move-option input:disabled:not(:checked) + span {
+      color: rgba(168, 155, 136, 0.52);
+      border-color: transparent;
+      background: rgba(255, 246, 226, 0.03);
+    }
+
+    .move-option[data-value="same"] input:checked + span {
+      background: rgba(74, 132, 70, 0.94);
+      border-color: rgba(146, 212, 137, 0.92);
+      color: #f2fff0;
+    }
+
+    .move-option[data-value="opposite"] input:checked + span {
+      background: rgba(142, 59, 51, 0.94);
+      border-color: rgba(226, 136, 126, 0.9);
+      color: #fff1ef;
+    }
+
+    .stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat span {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat strong {
+      font-size: 1rem;
+      color: var(--text-strong);
+    }
+
+    .code-box,
+    code {
+      font-family: "SF Mono", "Cascadia Code", "Fira Code", monospace;
+    }
+
+    .code-box {
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #efe4cf;
+      background: var(--panel-strong);
+      border: 1px solid rgba(206, 188, 153, 0.18);
+      font-size: 0.84rem;
+    }
+
+    .message {
+      border: 1px solid rgba(206, 188, 153, 0.16);
+      color: var(--text-strong);
+    }
+
+    .message.error {
+      background: rgba(184, 127, 106, 0.16);
+      border-color: rgba(210, 140, 113, 0.28);
+      color: #f0d1c5;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(196, 184, 158, 0.22);
+      background: rgba(17, 15, 13, 0.68);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 251, 241, 0.03),
+        0 10px 24px rgba(0, 0, 0, 0.18);
+    }
+
+    table {
+      width: 100%;
+      min-width: 320px;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(146, 137, 122, 0.14);
+    }
+
+    thead {
+      background: rgba(255, 246, 226, 0.08);
+    }
+
+    tbody tr:nth-child(even) {
+      background: rgba(255, 246, 226, 0.03);
+    }
+
+    .moves-matrix thead th,
+    .initial-state-matrix thead th,
+    .result-table thead th {
+      color: var(--text-strong);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      border-bottom: 1px solid rgba(215, 198, 165, 0.18);
+    }
+
+    .moves-matrix tbody tr:hover,
+    .initial-state-matrix tbody tr:hover,
+    .result-table tbody tr:hover {
+      background: rgba(255, 246, 226, 0.06);
+    }
+
+    .result-table td {
+      vertical-align: middle;
+    }
+
+    .step-badge,
+    .move-badge {
+      display: inline-grid;
+      place-items: center;
+      min-width: 52px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(208, 191, 156, 0.22);
+      background: rgba(255, 246, 226, 0.06);
+      color: var(--text-strong);
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .step-badge {
+      min-width: 40px;
+      color: #ffe8b4;
+      background: rgba(177, 147, 98, 0.14);
+    }
+
+    .move-badge {
+      min-width: 64px;
+      background: rgba(88, 101, 117, 0.36);
+    }
+
+    .move-badge.start-badge {
+      background: rgba(177, 147, 98, 0.24);
+      color: #fff1ca;
+    }
+
+    .state-code {
+      color: #f5ead5;
+      font-family: "SF Mono", "Cascadia Code", "Fira Code", monospace;
+    }
+
+    @media (max-width: 980px) {
+      .topbar,
+      .result-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .grid,
+      .initial-state-grid,
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      button {
+        width: 100%;
+      }
+
+      .page {
+        width: min(100% - 8px, 1080px);
+        padding-top: 4px;
+      }
+
+      .card {
+        padding: 8px;
+        border-radius: 10px;
+      }
+
+      .table-wrap {
+        overflow: visible;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+      }
+
+      .topbar {
+        gap: 8px;
+      }
+
+      .tag {
+        width: 100%;
+        text-align: center;
+      }
+
+      .toolbar {
+        gap: 10px;
+      }
+
+      .buttons {
+        width: 100%;
+      }
+
+      .initial-state-matrix {
+        min-width: 0;
+      }
+
+      .initial-state-matrix thead {
+        display: none;
+      }
+
+      .initial-state-matrix,
+      .initial-state-matrix tbody {
+        display: grid;
+        gap: 8px;
+      }
+
+      .initial-state-matrix tr {
+        display: grid;
+        grid-template-columns: 40px repeat(7, minmax(0, 1fr));
+        gap: 4px;
+        align-items: center;
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid rgba(196, 184, 158, 0.18);
+        background: rgba(255, 246, 226, 0.04);
+      }
+
+      .initial-state-matrix th,
+      .initial-state-matrix td {
+        padding: 0;
+        border: 0;
+      }
+
+      .initial-state-matrix td {
+        display: grid;
+        place-items: center;
+      }
+
+      .moves-matrix,
+      .result-table {
+        min-width: 0;
+        font-size: 0.76rem;
+      }
+
+      .moves-matrix thead,
+      .result-table thead {
+        display: none;
+      }
+
+      .moves-matrix,
+      .moves-matrix tbody,
+      .result-table,
+      .result-table tbody {
+        display: grid;
+        gap: 8px;
+      }
+
+      .moves-matrix tr,
+      .result-table tr {
+        display: grid;
+        gap: 8px;
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid rgba(196, 184, 158, 0.18);
+        background: rgba(255, 246, 226, 0.04);
+      }
+
+      .moves-matrix th,
+      .moves-matrix td,
+      .result-table td {
+        display: block;
+        padding: 0;
+        border: 0;
+      }
+
+      .moves-axis {
+        min-width: 0;
+      }
+
+      .matrix-cell {
+        display: grid;
+        gap: 6px;
+      }
+
+      .matrix-cell::before {
+        content: attr(data-tile);
+        font-size: 0.76rem;
+        color: var(--muted);
+        font-weight: 700;
+      }
+
+      .result-table td {
+        display: grid;
+        gap: 5px;
+        justify-items: start;
+      }
+
+      .result-table td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-weight: 700;
+      }
+
+      .result-table .step-badge,
+      .result-table .move-badge {
+        min-width: 0;
+      }
+
+      .result-table .state-code {
+        display: block;
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(208, 191, 156, 0.16);
+        background: rgba(17, 15, 13, 0.62);
+      }
+
+      .state-option span {
+        min-width: 100%;
+        padding: 5px 0;
+      }
+
+      .move-option span {
+        min-width: 100%;
+      }
+
+      .history-item {
+        padding: 8px;
+      }
+
+      .history-item .code-box {
+        max-height: 120px;
+        font-size: 0.72rem;
+      }
+
+      .code-box {
+        font-size: 0.78rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="topbar">
+      <div class="card">
+        <p class="eyebrow">gothic 1 remake lockpicker</p>
+        <h1 class="title">Solver BFS</h1>
+      </div>
+      <div class="card tag">Target: <strong id="target-preview">[4, 4, 4, 4, 4]</strong></div>
+    </section>
+
+    <section class="layout">
+      <section class="card stack config-card">
+        <div class="toolbar">
+          <div>
+            <h2>Configuration</h2>
+            <p class="muted">Initial state and dependencies of rightward moves.</p>
+          </div>
+          <div class="buttons">
+            <button class="primary" id="solve-button">Run</button>
+          </div>
+        </div>
+
+        <div class="grid">
+          <label>
+            <span>Chest name / location</span>
+            <input id="chest-label" placeholder="Old camp, smithy chest">
+          </label>
+          <label>
+            <span>Tile count</span>
+            <input id="tile-count" value="5">
+          </label>
+        </div>
+
+        <div class="stack">
+          <div>
+            <h3>Initial state</h3>
+            <p class="muted">Choose one starting position from 1 to 7 for each tile.</p>
+          </div>
+          <div id="initial-state-grid" class="initial-state-grid"></div>
+        </div>
+
+        <div>
+          <h3>Moves</h3>
+          <p class="muted">Each row represents moving a tile, and each cell describes how the selected tile behaves.</p>
+        </div>
+
+        <div id="moves-list" class="moves-list"></div>
+      </section>
+
+      <section class="card stack result-card">
+        <h2>Result</h2>
+        <div class="result-layout">
+          <div class="result-main">
+            <div id="message-box"></div>
+            <div id="result-root" class="stack"></div>
+          </div>
+          <aside class="history-panel">
+            <div>
+              <h3>History</h3>
+              <p class="muted">Click an entry to restore the exact config and result.</p>
+            </div>
+            <div id="history-list" class="history-list"></div>
+          </aside>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const defaultDefinition = {
+      tileCount: 5,
+      positionCount: 7,
+      initialState: [7, 6, 5, 7, 2],
+      rightMoves: [
+        { tileNumber: 1, changes: [[1, -1], [3, -1], [4, 1], [5, 1]] },
+        { tileNumber: 2, changes: [[2, -1]] },
+        { tileNumber: 3, changes: [[1, -1], [3, -1], [5, 1]] },
+        { tileNumber: 4, changes: [[3, -1], [4, -1]] },
+        { tileNumber: 5, changes: [[5, -1]] },
+      ],
+    };
+
+    const elements = {
+      chestLabel: document.getElementById("chest-label"),
+      tileCount: document.getElementById("tile-count"),
+      initialStateGrid: document.getElementById("initial-state-grid"),
+      targetPreview: document.getElementById("target-preview"),
+      movesList: document.getElementById("moves-list"),
+      messageBox: document.getElementById("message-box"),
+      resultRoot: document.getElementById("result-root"),
+      historyList: document.getElementById("history-list"),
+      solveButton: document.getElementById("solve-button"),
+    };
+
+    const HISTORY_STORAGE_KEY = "gothic-lockpicker-history";
+    const HISTORY_LIMIT = 12;
+    let editableMoves = [];
+    let initialStateValues = [];
+
+    function formatState(state) {
+      return `[${state.join(", ")}]`;
+    }
+
+    function createEditableMoves(definition) {
+      return definition.rightMoves.map((move, index) => ({
+        id: index + 1,
+        deltas: createDelta(definition.tileCount, move.changes),
+      }));
+    }
+
+    function syncInitialStateCount(tileCount) {
+      const normalizedCount = Number.isInteger(tileCount) && tileCount > 0 ? tileCount : 0;
+
+      if (initialStateValues.length < normalizedCount) {
+        for (let index = initialStateValues.length; index < normalizedCount; index++) {
+          initialStateValues.push("4");
+        }
+      } else if (initialStateValues.length > normalizedCount) {
+        initialStateValues = initialStateValues.slice(0, normalizedCount);
+      }
+    }
+
+    function syncEditableMovesCount(tileCount) {
+      const normalizedCount = Number.isInteger(tileCount) && tileCount > 0 ? tileCount : 0;
+
+      if (editableMoves.length < normalizedCount) {
+        for (let index = editableMoves.length; index < normalizedCount; index++) {
+          editableMoves.push({
+            id: index + 1,
+            deltas: Array.from({ length: normalizedCount }, () => 0),
+          });
+        }
+      } else if (editableMoves.length > normalizedCount) {
+        editableMoves = editableMoves.slice(0, normalizedCount);
+      }
+
+      editableMoves = editableMoves.map((move, index) => {
+        const deltas = Array.from({ length: normalizedCount }, (_, deltaIndex) =>
+          deltaIndex < move.deltas.length ? move.deltas[deltaIndex] : 0
+        );
+
+        if (index < normalizedCount) {
+          deltas[index] = -1;
+        }
+
+        return {
+          id: index + 1,
+          deltas,
+        };
+      });
+    }
+
+    function createDelta(tileCount, changes) {
+      const deltas = Array.from({ length: tileCount }, () => 0);
+
+      for (const [tileNumber, delta] of changes) {
+        if (tileNumber < 1 || tileNumber > tileCount) {
+          throw new Error(`A change refers to tile ${tileNumber}, but tileCount = ${tileCount}.`);
+        }
+
+        deltas[tileNumber - 1] = delta;
+      }
+
+      return deltas;
+    }
+
+    function createMoveRulesFromRightMoves(tileCount, rightMoves) {
+      return rightMoves.flatMap(({ tileNumber, changes }) => {
+        const rightDeltas = createDelta(tileCount, changes);
+        const leftDeltas = rightDeltas.map((delta) => -delta);
+
+        return [
+          { label: `${tileNumber}L`, deltas: leftDeltas },
+          { label: `${tileNumber}R`, deltas: rightDeltas },
+        ];
+      });
+    }
+
+    function createPuzzleConfig(definition) {
+      const centerPosition = Math.ceil(definition.positionCount / 2);
+
+      return {
+        tileCount: definition.tileCount,
+        chestLabel: definition.chestLabel ?? "",
+        positionCount: definition.positionCount,
+        initialState: [...definition.initialState],
+        targetState:
+          definition.targetState ??
+          Array.from({ length: definition.tileCount }, () => centerPosition),
+        rightMoves: definition.rightMoves.map(({ tileNumber, changes }) => ({
+          tileNumber,
+          changes: changes.map(([tile, delta]) => [tile, delta]),
+        })),
+        moveRules: createMoveRulesFromRightMoves(definition.tileCount, definition.rightMoves),
+      };
+    }
+
+    function createSerializableResult(result) {
+      if (!result) return null;
+
+      return {
+        solution: {
+          moves: [...result.solution.moves],
+          states: result.solution.states.map((state) => [...state]),
+        },
+        shortestLength: result.shortestLength,
+        shortestSolutionCount: result.shortestSolutionCount.toString(),
+        visitedCount: result.visitedCount,
+      };
+    }
+
+    function isHistoryStorageAvailable() {
+      try {
+        return typeof localStorage !== "undefined";
+      } catch {
+        return false;
+      }
+    }
+
+    function loadHistoryEntries() {
+      if (!isHistoryStorageAvailable()) return [];
+
+      try {
+        const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistoryEntries(entries) {
+      if (!isHistoryStorageAvailable()) return;
+      localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    function deleteHistoryEntry(entryIndex) {
+      const entries = loadHistoryEntries();
+      entries.splice(entryIndex, 1);
+      saveHistoryEntries(entries);
+      renderHistory();
+    }
+
+    function restoreConfigSnapshot(snapshot, storedResult = null) {
+      elements.chestLabel.value = snapshot.chestLabel ?? "";
+      elements.tileCount.value = String(snapshot.tileCount);
+      initialStateValues = snapshot.initialState.map((value) => String(value));
+      editableMoves = createEditableMoves({
+        tileCount: snapshot.tileCount,
+        rightMoves: snapshot.rightMoves,
+      });
+      renderInitialStateInputs();
+      renderMoves();
+      renderTargetPreview();
+      renderMessage("");
+      renderResult(storedResult);
+    }
+
+    function renderHistory() {
+      clearNode(elements.historyList);
+      const entries = loadHistoryEntries();
+
+      if (entries.length === 0) {
+        const box = document.createElement("div");
+        box.className = "message";
+        box.textContent = "No runs saved in this session yet.";
+        elements.historyList.appendChild(box);
+        return;
+      }
+
+      entries.forEach((entry, index) => {
+        const item = document.createElement("div");
+        item.className = "history-item";
+        const title = entry.config.chestLabel?.trim() || `Run ${entries.length - index}`;
+
+        const header = document.createElement("div");
+        header.className = "history-item-header";
+
+        const titleBox = document.createElement("div");
+        titleBox.className = "history-item-title";
+        titleBox.innerHTML = `
+          <strong>${title}</strong>
+          <small>${entry.savedAt}</small>
+        `;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "history-delete";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => {
+          deleteHistoryEntry(index);
+        });
+
+        header.append(titleBox, deleteButton);
+
+        const restoreButton = document.createElement("button");
+        restoreButton.type = "button";
+        restoreButton.className = "history-restore";
+
+        const code = document.createElement("div");
+        code.className = "code-box";
+        code.textContent = JSON.stringify(entry.config, null, 2);
+        restoreButton.appendChild(code);
+
+        restoreButton.addEventListener("click", () => {
+          restoreConfigSnapshot(entry.config, entry.result);
+        });
+
+        item.append(header, restoreButton);
+        elements.historyList.appendChild(item);
+      });
+    }
+
+    function pushHistoryEntry(config, result) {
+      const entries = loadHistoryEntries();
+      entries.unshift({
+        savedAt: new Date().toLocaleString(),
+        config,
+        result: createSerializableResult(result),
+      });
+      saveHistoryEntries(entries.slice(0, HISTORY_LIMIT));
+      renderHistory();
+    }
+
+    function isValidState(state, config) {
+      return (
+        state.length === config.tileCount &&
+        state.every(
+          (position) =>
+            Number.isInteger(position) &&
+            position >= 1 &&
+            position <= config.positionCount
+        )
+      );
+    }
+
+    function applyMove(state, move, config) {
+      const nextState = state.map((position, index) => position + move.deltas[index]);
+      return isValidState(nextState, config) ? nextState : null;
+    }
+
+    function generateMoves(state, config) {
+      const legalMoves = [];
+
+      for (const moveRule of config.moveRules) {
+        const nextState = applyMove(state, moveRule, config);
+
+        if (nextState !== null) {
+          legalMoves.push({ move: moveRule.label, nextState });
+        }
+      }
+
+      return legalMoves;
+    }
+
+    function serializeState(state) {
+      return state.join(",");
+    }
+
+    function countShortestSolutions(targetKey, startKey, parents) {
+      const cache = new Map();
+
+      function visit(stateKey) {
+        if (stateKey === startKey) return 1n;
+        if (cache.has(stateKey)) return cache.get(stateKey);
+
+        let total = 0n;
+
+        for (const edge of parents.get(stateKey) ?? []) {
+          total += visit(edge.previousKey);
+        }
+
+        cache.set(stateKey, total);
+        return total;
+      }
+
+      return visit(targetKey);
+    }
+
+    function enumerateSolutions(targetKey, startKey, parents, statesByKey, limit) {
+      const solutions = [];
+      const states = [];
+      const moves = [];
+
+      function dfs(stateKey) {
+        if (solutions.length >= limit) return;
+
+        states.push(statesByKey.get(stateKey));
+
+        if (stateKey === startKey) {
+          solutions.push({
+            moves: [...moves].reverse(),
+            states: [...states].reverse(),
+          });
+          states.pop();
+          return;
+        }
+
+        for (const edge of parents.get(stateKey) ?? []) {
+          moves.push(edge.move);
+          dfs(edge.previousKey);
+          moves.pop();
+
+          if (solutions.length >= limit) break;
+        }
+
+        states.pop();
+      }
+
+      dfs(targetKey);
+      return solutions;
+    }
+
+    function analyzeShortestSolutions(initialState, targetState, config) {
+      if (!isValidState(initialState, config) || !isValidState(targetState, config)) {
+        throw new Error("The initial or target state is invalid.");
+      }
+
+      const startKey = serializeState(initialState);
+      const targetKey = serializeState(targetState);
+
+      if (startKey === targetKey) {
+        return {
+          solution: { moves: [], states: [initialState] },
+          shortestLength: 0,
+          shortestSolutionCount: 1n,
+          visitedCount: 1,
+        };
+      }
+
+      const queue = [initialState];
+      const statesByKey = new Map([[startKey, initialState]]);
+      const distances = new Map([[startKey, 0]]);
+      const parents = new Map();
+      let foundDistance = null;
+
+      for (let index = 0; index < queue.length; index++) {
+        const currentState = queue[index];
+        const currentKey = serializeState(currentState);
+        const currentDistance = distances.get(currentKey);
+
+        if (foundDistance !== null && currentDistance >= foundDistance) break;
+
+        for (const { move, nextState } of generateMoves(currentState, config)) {
+          const nextKey = serializeState(nextState);
+          const nextDistance = currentDistance + 1;
+
+          if (foundDistance !== null && nextDistance > foundDistance) continue;
+
+          const knownDistance = distances.get(nextKey);
+
+          if (knownDistance === undefined) {
+            distances.set(nextKey, nextDistance);
+            statesByKey.set(nextKey, nextState);
+            parents.set(nextKey, [{ previousKey: currentKey, move }]);
+            queue.push(nextState);
+
+            if (nextKey === targetKey) foundDistance = nextDistance;
+            continue;
+          }
+
+          if (knownDistance === nextDistance) {
+            parents.get(nextKey).push({ previousKey: currentKey, move });
+          }
+        }
+      }
+
+      if (foundDistance === null) return null;
+
+      const alternatives = enumerateSolutions(targetKey, startKey, parents, statesByKey, 1);
+
+      return {
+        solution: alternatives[0],
+        shortestLength: foundDistance,
+        shortestSolutionCount: countShortestSolutions(targetKey, startKey, parents),
+        visitedCount: distances.size,
+      };
+    }
+
+    function buildRightMovesFromEditable() {
+      return editableMoves.map((move) => ({
+        tileNumber: move.id,
+        changes: move.deltas
+          .map((delta, index) => (delta === 0 ? null : [index + 1, delta]))
+          .filter(Boolean),
+      }));
+    }
+
+    function buildConfigFromForm() {
+      const chestLabel = elements.chestLabel.value.trim();
+      const tileCount = Number(elements.tileCount.value);
+      const positionCount = 7;
+      const initialState = initialStateValues.map((value) => Number(value));
+
+      if (!Number.isInteger(tileCount) || tileCount < 1) {
+        throw new Error("Tile count must be a positive integer.");
+      }
+
+      if (initialState.length !== tileCount) {
+        throw new Error("The initial state must contain as many values as there are tiles.");
+      }
+
+      if (initialState.some((value) => !Number.isInteger(value) || value < 1 || value > 7)) {
+        throw new Error("Each initial state position must be an integer from 1 to 7.");
+      }
+
+      const rightMoves = buildRightMovesFromEditable();
+
+      return createPuzzleConfig({
+        chestLabel,
+        tileCount,
+        positionCount,
+        initialState,
+        rightMoves,
+      });
+    }
+
+    function clearNode(node) {
+      while (node.firstChild) node.removeChild(node.firstChild);
+    }
+
+    function createMoveOptionControl(move, columnIndex, delta, option) {
+      const optionLabel = document.createElement("label");
+      optionLabel.className = "move-option";
+      optionLabel.dataset.value = option.value;
+
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = `move-${move.id}-${columnIndex + 1}`;
+      input.value = option.value;
+      input.checked = delta === option.delta;
+      input.setAttribute("aria-label", `Move ${move.id}R for tile ${columnIndex + 1}: ${option.title}`);
+      input.addEventListener("change", () => {
+        if (input.checked) {
+          move.deltas[columnIndex] = option.delta;
+        }
+      });
+
+      const chip = document.createElement("span");
+      chip.textContent = option.label;
+      chip.title = option.title;
+
+      optionLabel.append(input, chip);
+      return optionLabel;
+    }
+
+    function createInitialStateControl(tileIndex, position, currentValue) {
+      const optionLabel = document.createElement("label");
+      optionLabel.className = "state-option";
+
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = `initial-state-${tileIndex + 1}`;
+      input.value = String(position);
+      input.checked = currentValue === String(position);
+      input.setAttribute("aria-label", `Initial state for tile ${tileIndex + 1}: position ${position}`);
+      input.addEventListener("change", () => {
+        if (input.checked) {
+          initialStateValues[tileIndex] = input.value;
+          renderTargetPreview();
+        }
+      });
+
+      const chip = document.createElement("span");
+      chip.textContent = String(position);
+
+      optionLabel.append(input, chip);
+      return optionLabel;
+    }
+
+    function renderMoves() {
+      clearNode(elements.movesList);
+
+      const help = document.createElement("div");
+      help.className = "moves-help";
+      help.innerHTML =
+        "<span><strong>SAME</strong> = same direction</span><span><strong>OPP</strong> = opposite direction</span><span><strong>0</strong> = no movement</span>";
+
+      const options = [
+        { value: "same", label: "SAME", delta: -1, title: "Moves in the same direction" },
+        { value: "opposite", label: "OPP", delta: 1, title: "Moves in the opposite direction" },
+        { value: "none", label: "0", delta: 0, title: "No movement" },
+      ];
+
+      const tableWrap = document.createElement("div");
+      tableWrap.className = "table-wrap";
+
+      const table = document.createElement("table");
+      table.className = "moves-matrix";
+
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      const corner = document.createElement("th");
+      corner.textContent = "Move \\ tile";
+      headRow.appendChild(corner);
+
+      editableMoves.forEach((move) => {
+        const header = document.createElement("th");
+        header.textContent = `P${move.id}`;
+        headRow.appendChild(header);
+      });
+
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+
+      editableMoves.forEach((move) => {
+        const row = document.createElement("tr");
+        move.deltas[move.id - 1] = -1;
+
+        const rowHeader = document.createElement("th");
+        rowHeader.className = "moves-axis";
+        rowHeader.scope = "row";
+        rowHeader.textContent = `When I move tile P${move.id}, tile PX moves...`;
+        row.appendChild(rowHeader);
+
+        move.deltas.forEach((delta, columnIndex) => {
+          const cell = document.createElement("td");
+          cell.className = "matrix-cell";
+          cell.setAttribute("data-tile", `Tile P${columnIndex + 1}`);
+          const isSelfMove = move.id === columnIndex + 1;
+
+          if (isSelfMove) {
+            const placeholder = document.createElement("div");
+            placeholder.className = "matrix-placeholder";
+            placeholder.textContent = "SAME";
+            placeholder.title = "Moves in the same direction";
+            cell.appendChild(placeholder);
+            row.appendChild(cell);
+            return;
+          }
+
+          const group = document.createElement("div");
+          group.className = "option-group";
+          options.forEach((option) => {
+            group.appendChild(createMoveOptionControl(move, columnIndex, delta, option));
+          });
+
+          cell.appendChild(group);
+          row.appendChild(cell);
+        });
+
+        tbody.appendChild(row);
+      });
+
+      table.appendChild(tbody);
+      tableWrap.appendChild(table);
+      elements.movesList.append(help, tableWrap);
+    }
+
+    function renderInitialStateInputs() {
+      clearNode(elements.initialStateGrid);
+
+      const tableWrap = document.createElement("div");
+      tableWrap.className = "table-wrap";
+
+      const table = document.createElement("table");
+      table.className = "initial-state-matrix";
+
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      const corner = document.createElement("th");
+      corner.textContent = "Tile";
+      headRow.appendChild(corner);
+
+      Array.from({ length: 7 }, (_, index) => index + 1).forEach((position) => {
+        const header = document.createElement("th");
+        header.textContent = String(position);
+        headRow.appendChild(header);
+      });
+
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+
+      initialStateValues.forEach((value, index) => {
+        const row = document.createElement("tr");
+
+        const rowHeader = document.createElement("th");
+        rowHeader.className = "state-axis";
+        rowHeader.scope = "row";
+        rowHeader.textContent = `P${index + 1}`;
+        row.appendChild(rowHeader);
+
+        Array.from({ length: 7 }, (_, positionIndex) => positionIndex + 1).forEach((position) => {
+          const cell = document.createElement("td");
+          cell.setAttribute("data-position", String(position));
+          cell.appendChild(createInitialStateControl(index, position, value));
+          row.appendChild(cell);
+        });
+
+        tbody.appendChild(row);
+      });
+
+      table.appendChild(tbody);
+      tableWrap.appendChild(table);
+      elements.initialStateGrid.appendChild(tableWrap);
+    }
+
+    function renderTargetPreview() {
+      try {
+        const config = buildConfigFromForm();
+        elements.targetPreview.textContent = formatState(config.targetState);
+      } catch {
+        elements.targetPreview.textContent = "—";
+      }
+    }
+
+    function renderMessage(message, isError = false) {
+      clearNode(elements.messageBox);
+      if (!message) return;
+
+      const box = document.createElement("div");
+      box.className = `message${isError ? " error" : ""}`;
+      box.textContent = message;
+      elements.messageBox.appendChild(box);
+    }
+
+    function renderResult(result) {
+      clearNode(elements.resultRoot);
+
+      if (!result) {
+        const box = document.createElement("div");
+        box.className = "message";
+        box.textContent = "No solution found.";
+        elements.resultRoot.appendChild(box);
+        return;
+      }
+
+      const stats = [
+        ["Start", formatState(result.solution.states[0])],
+        ["Target", formatState(result.solution.states[result.solution.states.length - 1])],
+        ["Length", String(result.shortestLength)],
+        ["Moves", String(result.solution.moves.length)],
+      ];
+
+      const statsGrid = document.createElement("div");
+      statsGrid.className = "stats";
+
+      for (const [label, value] of stats) {
+        const card = document.createElement("div");
+        card.className = "stat";
+        card.innerHTML = `<span>${label}</span><strong>${value}</strong>`;
+        statsGrid.appendChild(card);
+      }
+
+      const solutionBox = document.createElement("div");
+      solutionBox.className = "code-box";
+      solutionBox.textContent = JSON.stringify(result.solution.moves);
+
+      const tableWrap = document.createElement("div");
+      tableWrap.className = "table-wrap";
+
+      const table = document.createElement("table");
+      table.className = "result-table";
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Step</th>
+            <th>Move</th>
+            <th>State</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      `;
+
+      const tbody = table.querySelector("tbody");
+
+      result.solution.states.forEach((state, index) => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td data-label="Step"><span class="step-badge">${index}</span></td>
+          <td data-label="Move"><span class="move-badge${index === 0 ? " start-badge" : ""}">${index === 0 ? "START" : result.solution.moves[index - 1]}</span></td>
+          <td data-label="State"><code class="state-code">${formatState(state)}</code></td>
+        `;
+        tbody.appendChild(row);
+      });
+
+      tableWrap.appendChild(table);
+      elements.resultRoot.append(statsGrid, solutionBox, tableWrap);
+    }
+
+    function solveFromForm() {
+      try {
+        const config = buildConfigFromForm();
+        const result = analyzeShortestSolutions(config.initialState, config.targetState, config);
+        renderMessage("");
+        renderResult(result);
+        pushHistoryEntry(config, result);
+      } catch (error) {
+        renderMessage(error.message, true);
+        clearNode(elements.resultRoot);
+      }
+    }
+
+    function resetForm() {
+      elements.tileCount.value = String(defaultDefinition.tileCount);
+      initialStateValues = defaultDefinition.initialState.map((value) => String(value));
+      editableMoves = createEditableMoves(defaultDefinition);
+      renderInitialStateInputs();
+      renderMoves();
+      renderTargetPreview();
+      renderHistory();
+      renderResult(
+        analyzeShortestSolutions(
+          defaultDefinition.initialState,
+          createPuzzleConfig(defaultDefinition).targetState,
+          createPuzzleConfig(defaultDefinition)
+        )
+      );
+    }
+
+    elements.solveButton.addEventListener("click", solveFromForm);
+
+    elements.tileCount.addEventListener("input", () => {
+      const tileCount = Number(elements.tileCount.value);
+      syncInitialStateCount(tileCount);
+      syncEditableMovesCount(tileCount);
+      renderInitialStateInputs();
+      renderMoves();
+      renderTargetPreview();
+    });
+
+    resetForm();
+  </script>
+</body>
+</html>
