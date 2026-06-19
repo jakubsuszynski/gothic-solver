@@ -3,82 +3,109 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Puzzle Solver BFS</title>
+  <title>Warsztat zamka</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #171511;
-      --panel: rgba(38, 34, 29, 0.94);
-      --panel-strong: rgba(29, 25, 21, 0.98);
-      --surface: rgba(255, 246, 226, 0.07);
-      --surface-strong: rgba(255, 246, 226, 0.11);
-      --border: rgba(183, 172, 149, 0.34);
-      --border-strong: rgba(211, 196, 164, 0.48);
-      --text: #efe4cf;
-      --text-strong: #fff7ea;
-      --muted: #c4b59d;
-      --accent: #b19362;
-      --accent-2: #6c7b8d;
-      --danger: #b87f6a;
-      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --bg: #0f0d0b;
+      --panel: #171411;
+      --panel-soft: #1f1a16;
+      --panel-strong: #110f0d;
+      --surface: #231d18;
+      --surface-soft: #2a231d;
+      --border: #4d4032;
+      --border-strong: #7c654a;
+      --text: #ddd0bc;
+      --text-strong: #f6eedf;
+      --muted: #9f8f79;
+      --brass: #b7925f;
+      --verdigris: #6f8d88;
+      --success: #5d7f53;
+      --danger: #8e564b;
+      --shadow: rgba(0, 0, 0, 0.32);
+      --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      --font-body: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-ui: "SF Mono", "Cascadia Code", "Fira Code", ui-monospace, monospace;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+    }
 
     body {
       margin: 0;
       min-height: 100vh;
-      background: #15120f;
+      background: var(--bg);
       color: var(--text);
+      font-family: var(--font-body);
+      letter-spacing: 0.01em;
+    }
+
+    ::selection {
+      background: rgba(183, 146, 95, 0.3);
+      color: var(--text-strong);
     }
 
     .page {
-      width: min(1680px, calc(100% - 16px));
+      width: min(1560px, calc(100% - 32px));
       margin: 0 auto;
-      padding: 8px 0 10px;
+      padding: 16px 0 18px;
     }
 
     .topbar,
     .layout {
       display: grid;
-      gap: 10px;
+      gap: 14px;
     }
 
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px;
+      border-radius: 18px;
+      padding: 16px;
       box-shadow:
-        0 14px 34px rgba(0, 0, 0, 0.28),
-        inset 0 1px 0 rgba(255, 251, 241, 0.04);
-      backdrop-filter: blur(18px);
+        0 18px 40px var(--shadow),
+        inset 0 1px 0 rgba(255, 245, 229, 0.03);
     }
 
     .topbar {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      margin-bottom: 10px;
+      grid-template-columns: 1fr;
+      align-items: stretch;
+      margin-bottom: 14px;
     }
 
-    h1, h2, h3, p { margin: 0; }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
 
     .eyebrow {
-      margin-bottom: 2px;
-      color: var(--accent);
+      margin-bottom: 8px;
+      color: var(--brass);
       text-transform: uppercase;
-      letter-spacing: 0.12em;
-      font-size: 0.68rem;
+      letter-spacing: 0.18em;
+      font-size: 0.7rem;
       font-weight: 700;
     }
 
     .title {
-      font-size: clamp(1rem, 2vw, 1.45rem);
-      line-height: 1.1;
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 3.6vw, 3.4rem);
+      line-height: 0.94;
+      letter-spacing: 0.01em;
       color: var(--text-strong);
+      max-width: 10ch;
     }
 
-    .muted { color: var(--muted); }
+    .muted {
+      color: var(--muted);
+    }
 
     h2,
     h3,
@@ -86,29 +113,47 @@
       color: var(--text-strong);
     }
 
-    .stack { display: grid; gap: 8px; }
+    h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 2vw, 2.2rem);
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .stack { display: grid; gap: 12px; }
 
     .toolbar,
     .buttons {
       display: flex;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
+    }
+
+    .buttons.buttons-end {
+      justify-content: flex-end;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
+      grid-template-columns: minmax(0, 1.2fr) minmax(180px, 0.45fr);
+      gap: 10px;
     }
 
     label {
       display: grid;
-      gap: 4px;
+      gap: 6px;
       font-weight: 600;
-      color: #d8cdbb;
-      font-size: 0.9rem;
+      color: var(--text-strong);
+      font-size: 0.88rem;
     }
 
     input,
@@ -119,17 +164,18 @@
     input {
       width: 100%;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      background: rgba(18, 16, 14, 0.98);
+      border-radius: 10px;
+      background: var(--panel-strong);
       color: var(--text);
-      padding: 6px 8px;
+      padding: 9px 11px;
       outline: none;
-      box-shadow: inset 0 1px 0 rgba(255, 251, 241, 0.03);
+      box-shadow: inset 0 1px 0 rgba(255, 251, 241, 0.02);
     }
 
-    input:focus {
-      border-color: rgba(202, 172, 120, 0.9);
-      box-shadow: 0 0 0 3px rgba(177, 147, 98, 0.2);
+    input:focus,
+    input:focus-visible {
+      border-color: var(--brass);
+      box-shadow: 0 0 0 3px rgba(183, 146, 95, 0.18);
     }
 
     small {
@@ -138,24 +184,40 @@
     }
 
     button {
-      border: 0;
-      border-radius: 8px;
+      border: 1px solid transparent;
+      border-radius: 999px;
       cursor: pointer;
-      padding: 6px 10px;
-      color: white;
+      padding: 10px 16px;
+      color: var(--text-strong);
       font-weight: 700;
-      transition: transform 140ms ease;
+      letter-spacing: 0.03em;
+      transition:
+        transform 140ms ease,
+        background-color 140ms ease,
+        border-color 140ms ease,
+        color 140ms ease;
     }
 
-    button:hover { transform: translateY(-1px); }
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(183, 146, 95, 0.18);
+      border-color: var(--brass);
+    }
 
     .primary {
-      background: #8d7655;
-      box-shadow: 0 10px 20px rgba(94, 86, 71, 0.28);
+      background: #3d2d1e;
+      border-color: #8d7252;
+      color: #f8efd8;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.24);
     }
 
     .secondary {
-      background: rgba(255, 248, 235, 0.1);
+      background: var(--surface);
+      border-color: var(--border);
       color: var(--text);
     }
 
@@ -163,95 +225,187 @@
     .message,
     .stat,
     .code-box {
-      border-radius: 10px;
+      border-radius: 14px;
       background: var(--surface);
-      padding: 8px 10px;
+      padding: 10px 12px;
     }
 
     .tag {
-      white-space: nowrap;
-      align-self: start;
       border: 1px solid var(--border-strong);
-      background: rgba(255, 246, 226, 0.08);
+      background: #1d1915;
       color: var(--text-strong);
     }
 
-    .tag strong {
-      color: #fff2cf;
+    .hero-card {
+      display: grid;
+      gap: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .intro-card {
+      display: grid;
+      gap: 18px;
+    }
+
+    .intro-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.75fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px rgba(183, 146, 95, 0.06);
+      pointer-events: none;
+    }
+
+    .hero-copy {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .hero-lead {
+      max-width: 52ch;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.94rem;
+      line-height: 1.45;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hero-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(111, 141, 136, 0.08);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .target-card {
+      display: grid;
+      gap: 10px;
+      align-content: space-between;
+      padding: 14px;
+      border-radius: 16px;
+      background: #14110e;
+      border: 1px solid #62523e;
+    }
+
+    .target-head {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .intro-lang-toggle {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 20;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .section-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--brass);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+
+    .section-kicker::before {
+      content: "";
+      width: 18px;
+      height: 1px;
+      background: rgba(183, 146, 95, 0.46);
+    }
+
+    .target-title {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      line-height: 1.04;
+      font-weight: 700;
+    }
+
+    .target-state {
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 1px solid #806648;
+      background: #1b1612;
+      color: #f2e5cf;
+      font-family: var(--font-ui);
+      font-size: clamp(1rem, 1.7vw, 1.3rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .target-note {
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+
+    .lang-toggle {
+      display: inline-grid;
+      place-items: center;
+      width: 42px;
+      min-width: 42px;
+      min-height: 42px;
+      padding: 0;
+      font-size: 1.05rem;
+      line-height: 1;
+      border-radius: 12px;
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .panel-card {
+      gap: 16px;
+    }
+
+    .section-head {
+      display: grid;
+      gap: 8px;
+      max-width: 64ch;
     }
 
     .moves-list,
     .initial-state-grid,
     .stats {
       display: grid;
-      gap: 6px;
-    }
-
-    .initial-state-grid {
-      gap: 6px;
-    }
-
-    .moves-list {
       gap: 10px;
     }
 
-    .mobile-state-list,
-    .mobile-move-list,
-    .mobile-result-list {
-      display: grid;
-      gap: 8px;
-    }
-
-    .mobile-state-card,
-    .mobile-move-card,
-    .mobile-result-card {
-      display: grid;
-      gap: 8px;
-      padding: 8px;
-      border: 1px solid rgba(146, 137, 122, 0.22);
-      border-radius: 10px;
-      background: rgba(255, 246, 226, 0.03);
-    }
-
-    .mobile-state-card strong,
-    .mobile-move-card strong,
-    .mobile-result-card strong {
-      color: #d8cdbb;
-      font-size: 0.84rem;
-    }
-
-    .mobile-state-options {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 6px;
-    }
-
-    .mobile-move-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .mobile-move-cell {
-      display: grid;
-      gap: 6px;
-      min-width: 0;
-    }
-
-    .mobile-move-cell span {
-      font-size: 0.76rem;
-      color: var(--muted);
-      font-weight: 700;
-    }
-
-    .mobile-result-card small {
-      color: var(--muted);
-      font-size: 0.74rem;
+    .moves-list {
+      gap: 12px;
     }
 
     .initial-state-matrix {
       width: 100%;
-      min-width: 520px;
+      min-width: 560px;
       table-layout: fixed;
       font-size: 0.76rem;
     }
@@ -260,7 +414,7 @@
     .initial-state-matrix td {
       text-align: center;
       vertical-align: middle;
-      padding: 4px 5px;
+      padding: 6px 7px;
     }
 
     .initial-state-matrix th:first-child,
@@ -271,9 +425,10 @@
 
     .state-axis {
       font-weight: 700;
-      color: #b8a182;
-      min-width: 42px;
-      font-size: 0.74rem;
+      color: var(--brass);
+      min-width: 54px;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
     }
 
     .state-option {
@@ -290,13 +445,14 @@
     .state-option span {
       display: inline-grid;
       place-items: center;
-      min-width: 34px;
+      min-width: 36px;
+      min-height: 30px;
       padding: 5px 8px;
       border-radius: 999px;
-      border: 1px solid rgba(146, 137, 122, 0.24);
-      background: rgba(255, 246, 226, 0.04);
+      border: 1px solid rgba(124, 101, 74, 0.4);
+      background: rgba(255, 246, 226, 0.03);
       color: var(--muted);
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 700;
       line-height: 1;
       cursor: pointer;
@@ -309,31 +465,42 @@
 
     .state-option span:hover {
       transform: translateY(-1px);
-      color: var(--text);
+      color: var(--text-strong);
+      border-color: rgba(183, 146, 95, 0.46);
     }
 
     .state-option input:focus-visible + span {
-      border-color: rgba(141, 122, 95, 0.86);
-      box-shadow: 0 0 0 3px rgba(141, 122, 95, 0.16);
+      border-color: var(--brass);
+      box-shadow: 0 0 0 3px rgba(183, 146, 95, 0.16);
     }
 
     .state-option input:checked + span {
-      color: #f7f3ea;
-      border-color: rgba(180, 192, 207, 0.88);
-      background: rgba(101, 112, 123, 0.9);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(20, 18, 15, 0.18);
+      color: #f5efe0;
+      border-color: rgba(111, 141, 136, 0.72);
+      background: rgba(111, 141, 136, 0.32);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
     .moves-help {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
       color: var(--muted);
-      font-size: 0.78rem;
+      font-size: 0.76rem;
+    }
+
+    .moves-help span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 246, 226, 0.03);
     }
 
     .moves-help strong {
-      color: #d8cdbb;
+      color: var(--text-strong);
     }
 
     .config-card,
@@ -343,38 +510,51 @@
 
     .result-layout {
       display: grid;
-      grid-template-columns: minmax(0, 7fr) minmax(260px, 3fr);
-      gap: 12px;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+      gap: 14px;
       align-items: start;
     }
 
     .result-main,
     .history-panel {
       display: grid;
-      gap: 8px;
+      gap: 10px;
       min-width: 0;
+    }
+
+    .result-main {
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(124, 101, 74, 0.28);
+      background: rgba(35, 29, 24, 0.5);
+    }
+
+    .history-panel {
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(124, 101, 74, 0.28);
+      background: rgba(23, 20, 17, 0.72);
     }
 
     .history-list {
       display: grid;
-      gap: 8px;
+      gap: 10px;
       align-content: start;
     }
 
     .history-item {
       display: grid;
-      gap: 6px;
-      padding: 10px;
-      border: 1px solid rgba(183, 172, 149, 0.24);
-      border-radius: 12px;
-      background: rgba(255, 246, 226, 0.04);
-      box-shadow: inset 0 1px 0 rgba(255, 251, 241, 0.03);
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid rgba(124, 101, 74, 0.34);
+      border-radius: 16px;
+      background: rgba(255, 246, 226, 0.03);
     }
 
     .history-item-header {
       display: flex;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       align-items: start;
     }
 
@@ -384,7 +564,7 @@
 
     .history-restore {
       display: grid;
-      gap: 6px;
+      gap: 8px;
       width: 100%;
       text-align: left;
       color: var(--text);
@@ -394,7 +574,7 @@
     }
 
     .history-item:hover {
-      border-color: rgba(210, 192, 154, 0.56);
+      border-color: rgba(183, 146, 95, 0.44);
       transform: translateY(-1px);
     }
 
@@ -409,32 +589,35 @@
 
     .history-item .code-box {
       margin: 0;
-      max-height: 220px;
-      font-size: 0.76rem;
+      max-height: 180px;
+      font-size: 0.72rem;
     }
 
     .history-delete {
-      padding: 4px 8px;
-      border-radius: 8px;
-      background: rgba(184, 127, 106, 0.18);
-      color: #f0d1c5;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(142, 86, 75, 0.16);
+      border-color: rgba(142, 86, 75, 0.34);
+      color: #f3d7d1;
       flex: 0 0 auto;
     }
 
     .history-delete:hover {
-      background: rgba(184, 127, 106, 0.3);
+      background: rgba(142, 86, 75, 0.24);
     }
 
     .moves-matrix {
       width: 100%;
-      min-width: 0;
+      min-width: 980px;
       table-layout: fixed;
+      font-size: 0.8rem;
     }
 
     .moves-matrix th,
     .moves-matrix td {
       text-align: center;
       vertical-align: middle;
+      padding: 8px;
     }
 
     .moves-matrix th:first-child,
@@ -445,8 +628,10 @@
 
     .moves-axis {
       font-weight: 700;
-      color: #dec39c;
-      min-width: 220px;
+      color: var(--brass);
+      min-width: 250px;
+      font-size: 0.78rem;
+      line-height: 1.35;
     }
 
     .matrix-cell {
@@ -457,15 +642,15 @@
       display: grid;
       place-items: center;
       width: 100%;
-      min-height: 30px;
+      min-height: 34px;
       padding: 0 10px;
       border-radius: 999px;
-      background: rgba(141, 122, 95, 0.22);
-      border: 1px solid rgba(141, 122, 95, 0.46);
-      color: #f0e3cb;
+      background: rgba(183, 146, 95, 0.12);
+      border: 1px solid rgba(183, 146, 95, 0.34);
+      color: #f0e1c8;
       font-size: 0.78rem;
       font-weight: 800;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.1em;
     }
 
     .option-group {
@@ -473,10 +658,10 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 4px;
       width: 100%;
-      padding: 2px;
+      padding: 3px;
       border-radius: 999px;
-      background: rgba(255, 246, 226, 0.04);
-      border: 1px solid rgba(146, 137, 122, 0.18);
+      background: rgba(255, 246, 226, 0.02);
+      border: 1px solid rgba(124, 101, 74, 0.3);
     }
 
     .move-option {
@@ -496,6 +681,7 @@
       place-items: center;
       width: 100%;
       min-width: 34px;
+      min-height: 34px;
       padding: 5px 8px;
       border-radius: 999px;
       border: 1px solid transparent;
@@ -514,19 +700,18 @@
 
     .move-option span:hover {
       transform: translateY(-1px);
-      color: var(--text);
+      color: var(--text-strong);
     }
 
     .move-option input:focus-visible + span {
-      border-color: rgba(141, 122, 95, 0.86);
-      box-shadow: 0 0 0 3px rgba(141, 122, 95, 0.16);
+      border-color: var(--brass);
+      box-shadow: 0 0 0 3px rgba(183, 146, 95, 0.16);
     }
 
     .move-option input:checked + span {
-      color: white;
-      border-color: rgba(130, 139, 150, 0.82);
-      background: rgba(101, 112, 123, 0.9);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(20, 18, 15, 0.18);
+      color: #f6eedf;
+      border-color: rgba(111, 141, 136, 0.62);
+      background: rgba(111, 141, 136, 0.26);
     }
 
     .move-option input:disabled + span {
@@ -535,81 +720,85 @@
     }
 
     .move-option input:disabled:not(:checked) + span {
-      color: rgba(168, 155, 136, 0.52);
+      color: rgba(159, 143, 121, 0.56);
       border-color: transparent;
-      background: rgba(255, 246, 226, 0.03);
+      background: rgba(255, 246, 226, 0.02);
     }
 
     .move-option[data-value="same"] input:checked + span {
-      background: rgba(74, 132, 70, 0.94);
-      border-color: rgba(146, 212, 137, 0.92);
+      background: rgba(93, 127, 83, 0.34);
+      border-color: rgba(128, 170, 118, 0.62);
       color: #f2fff0;
     }
 
     .move-option[data-value="opposite"] input:checked + span {
-      background: rgba(142, 59, 51, 0.94);
-      border-color: rgba(226, 136, 126, 0.9);
+      background: rgba(142, 86, 75, 0.34);
+      border-color: rgba(206, 133, 120, 0.52);
       color: #fff1ef;
     }
 
     .stats {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
     }
 
     .stat span {
       display: block;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
       color: var(--muted);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.12em;
     }
 
     .stat strong {
-      font-size: 1rem;
+      font-family: var(--font-display);
+      font-size: clamp(1rem, 1.4vw, 1.32rem);
       color: var(--text-strong);
+      line-height: 1;
     }
 
     .code-box,
     code {
-      font-family: "SF Mono", "Cascadia Code", "Fira Code", monospace;
+      font-family: var(--font-ui);
     }
 
     .code-box {
       overflow: auto;
       white-space: pre-wrap;
       word-break: break-word;
-      color: #efe4cf;
+      color: #f0e3cb;
       background: var(--panel-strong);
-      border: 1px solid rgba(206, 188, 153, 0.18);
-      font-size: 0.84rem;
+      border: 1px solid rgba(124, 101, 74, 0.32);
+      font-size: 0.76rem;
+      line-height: 1.45;
     }
 
     .message {
-      border: 1px solid rgba(206, 188, 153, 0.16);
+      border: 1px solid rgba(124, 101, 74, 0.28);
       color: var(--text-strong);
+      background: rgba(255, 246, 226, 0.04);
     }
 
     .message.error {
-      background: rgba(184, 127, 106, 0.16);
-      border-color: rgba(210, 140, 113, 0.28);
+      background: rgba(142, 86, 75, 0.14);
+      border-color: rgba(142, 86, 75, 0.38);
       color: #f0d1c5;
     }
 
     .table-wrap {
       overflow: auto;
-      border-radius: 14px;
-      border: 1px solid rgba(196, 184, 158, 0.22);
-      background: rgba(17, 15, 13, 0.68);
+      border-radius: 18px;
+      border: 1px solid rgba(124, 101, 74, 0.32);
+      background: var(--panel-strong);
       box-shadow:
-        inset 0 1px 0 rgba(255, 251, 241, 0.03),
-        0 10px 24px rgba(0, 0, 0, 0.18);
+        inset 0 1px 0 rgba(255, 251, 241, 0.02),
+        0 12px 24px rgba(0, 0, 0, 0.18);
     }
 
     table {
       width: 100%;
-      min-width: 320px;
+      min-width: 360px;
       border-collapse: collapse;
       font-size: 0.84rem;
     }
@@ -617,16 +806,16 @@
     th,
     td {
       text-align: left;
-      padding: 6px 8px;
-      border-bottom: 1px solid rgba(146, 137, 122, 0.14);
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(77, 64, 50, 0.44);
     }
 
     thead {
-      background: rgba(255, 246, 226, 0.08);
+      background: #1d1915;
     }
 
     tbody tr:nth-child(even) {
-      background: rgba(255, 246, 226, 0.03);
+      background: rgba(255, 246, 226, 0.02);
     }
 
     .moves-matrix thead th,
@@ -634,16 +823,16 @@
     .result-table thead th {
       color: var(--text-strong);
       font-weight: 800;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
-      font-size: 0.72rem;
-      border-bottom: 1px solid rgba(215, 198, 165, 0.18);
+      font-size: 0.68rem;
+      border-bottom: 1px solid rgba(124, 101, 74, 0.54);
     }
 
     .moves-matrix tbody tr:hover,
     .initial-state-matrix tbody tr:hover,
     .result-table tbody tr:hover {
-      background: rgba(255, 246, 226, 0.06);
+      background: rgba(255, 246, 226, 0.04);
     }
 
     .result-table td {
@@ -654,47 +843,83 @@
     .move-badge {
       display: inline-grid;
       place-items: center;
-      min-width: 52px;
+      min-width: 56px;
       padding: 6px 10px;
       border-radius: 999px;
-      border: 1px solid rgba(208, 191, 156, 0.22);
-      background: rgba(255, 246, 226, 0.06);
+      border: 1px solid rgba(124, 101, 74, 0.4);
+      background: rgba(255, 246, 226, 0.04);
       color: var(--text-strong);
       font-weight: 700;
       line-height: 1;
     }
 
     .step-badge {
-      min-width: 40px;
-      color: #ffe8b4;
-      background: rgba(177, 147, 98, 0.14);
+      min-width: 42px;
+      color: #f3ddb3;
+      background: rgba(183, 146, 95, 0.14);
     }
 
     .move-badge {
-      min-width: 64px;
-      background: rgba(88, 101, 117, 0.36);
+      min-width: 66px;
+      background: rgba(111, 141, 136, 0.2);
     }
 
     .move-badge.start-badge {
-      background: rgba(177, 147, 98, 0.24);
-      color: #fff1ca;
+      background: rgba(183, 146, 95, 0.18);
+      color: #fff0c8;
     }
 
     .state-code {
       color: #f5ead5;
-      font-family: "SF Mono", "Cascadia Code", "Fira Code", monospace;
+      font-family: var(--font-ui);
     }
 
-    @media (max-width: 980px) {
-      .topbar,
+    .result-table .state-code {
+      font-size: 0.83rem;
+    }
+
+    @media (max-width: 1180px) {
+      .intro-layout,
       .result-layout {
         grid-template-columns: 1fr;
+      }
+
+      .hero-copy {
+        grid-template-columns: 1fr;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        width: min(100% - 18px, 1560px);
+        padding: 12px 0 22px;
+      }
+
+      .card {
+        padding: 16px;
+        border-radius: 16px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-meta {
+        gap: 8px;
+      }
+
+      .hero-chip {
+        width: 100%;
+        justify-content: center;
       }
     }
 
     @media (max-width: 640px) {
       .grid,
-      .initial-state-grid,
       .stats {
         grid-template-columns: 1fr;
       }
@@ -703,14 +928,23 @@
         width: 100%;
       }
 
+      .lang-toggle {
+        width: 42px;
+      }
+
       .page {
-        width: min(100% - 8px, 1080px);
-        padding-top: 4px;
+        width: min(100% - 14px, 1560px);
+        padding-top: 12px;
       }
 
       .card {
-        padding: 8px;
-        border-radius: 10px;
+        padding: 14px;
+        border-radius: 15px;
+      }
+
+      .intro-lang-toggle {
+        top: 10px;
+        right: 10px;
       }
 
       .table-wrap {
@@ -720,21 +954,20 @@
         box-shadow: none;
       }
 
-      .topbar {
-        gap: 8px;
+      .title {
+        font-size: clamp(1.75rem, 10vw, 2.55rem);
       }
 
-      .tag {
-        width: 100%;
-        text-align: center;
+      .intro-card {
+        gap: 14px;
       }
 
-      .toolbar {
-        gap: 10px;
+      .hero-copy {
+        gap: 16px;
       }
 
-      .buttons {
-        width: 100%;
+      .target-state {
+        font-size: 1.08rem;
       }
 
       .initial-state-matrix {
@@ -748,18 +981,18 @@
       .initial-state-matrix,
       .initial-state-matrix tbody {
         display: grid;
-        gap: 8px;
+        gap: 10px;
       }
 
       .initial-state-matrix tr {
         display: grid;
-        grid-template-columns: 40px repeat(7, minmax(0, 1fr));
-        gap: 4px;
-        align-items: center;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 6px;
+        align-items: stretch;
         padding: 8px;
-        border-radius: 10px;
-        border: 1px solid rgba(196, 184, 158, 0.18);
-        background: rgba(255, 246, 226, 0.04);
+        border-radius: 14px;
+        border: 1px solid rgba(124, 101, 74, 0.28);
+        background: rgba(255, 246, 226, 0.03);
       }
 
       .initial-state-matrix th,
@@ -768,9 +1001,20 @@
         border: 0;
       }
 
+      .initial-state-matrix .state-axis {
+        grid-column: 1 / -1;
+        min-width: 0;
+        padding-bottom: 4px;
+      }
+
       .initial-state-matrix td {
         display: grid;
         place-items: center;
+      }
+
+      .initial-state-matrix td .state-option {
+        display: flex;
+        width: 100%;
       }
 
       .moves-matrix,
@@ -789,17 +1033,17 @@
       .result-table,
       .result-table tbody {
         display: grid;
-        gap: 8px;
+        gap: 10px;
       }
 
       .moves-matrix tr,
       .result-table tr {
         display: grid;
-        gap: 8px;
+        gap: 10px;
         padding: 8px;
-        border-radius: 10px;
-        border: 1px solid rgba(196, 184, 158, 0.18);
-        background: rgba(255, 246, 226, 0.04);
+        border-radius: 14px;
+        border: 1px solid rgba(124, 101, 74, 0.28);
+        background: rgba(255, 246, 226, 0.03);
       }
 
       .moves-matrix th,
@@ -812,6 +1056,7 @@
 
       .moves-axis {
         min-width: 0;
+        padding-bottom: 2px;
       }
 
       .matrix-cell {
@@ -828,17 +1073,27 @@
 
       .result-table td {
         display: grid;
-        gap: 5px;
+        gap: 7px;
+        justify-items: stretch;
+      }
+
+      .result-table .result-step-cell,
+      .result-table .result-move-cell {
         justify-items: start;
       }
 
-      .result-table td::before {
+      .result-table .result-state-cell::before {
         content: attr(data-label);
         color: var(--muted);
         font-size: 0.72rem;
         text-transform: uppercase;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.12em;
         font-weight: 700;
+      }
+
+      .result-table .result-step-cell::before,
+      .result-table .result-move-cell::before {
+        display: none;
       }
 
       .result-table .step-badge,
@@ -849,23 +1104,32 @@
       .result-table .state-code {
         display: block;
         width: 100%;
-        padding: 8px 10px;
-        border-radius: 8px;
-        border: 1px solid rgba(208, 191, 156, 0.16);
-        background: rgba(17, 15, 13, 0.62);
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(124, 101, 74, 0.28);
+        background: rgba(17, 15, 13, 0.82);
       }
 
       .state-option span {
-        min-width: 100%;
+        width: 100%;
+        min-width: 0;
+        min-height: 34px;
         padding: 5px 0;
+        font-size: 0.74rem;
       }
 
       .move-option span {
         min-width: 100%;
       }
 
+      .result-main,
+      .history-panel {
+        padding: 14px;
+        border-radius: 14px;
+      }
+
       .history-item {
-        padding: 8px;
+        padding: 12px;
       }
 
       .history-item .code-box {
@@ -877,71 +1141,117 @@
         font-size: 0.78rem;
       }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 <body>
   <main class="page">
     <section class="topbar">
-      <div class="card">
-        <p class="eyebrow">gothic 1 remake lockpicker</p>
-        <h1 class="title">Solver BFS</h1>
-      </div>
-      <div class="card tag">Target: <strong id="target-preview">[4, 4, 4, 4, 4]</strong></div>
-    </section>
-
-    <section class="layout">
-      <section class="card stack config-card">
-        <div class="toolbar">
-          <div>
-            <h2>Configuration</h2>
-            <p class="muted">Initial state and dependencies of rightward moves.</p>
+      <div class="card intro-card">
+        <button type="button" class="secondary lang-toggle intro-lang-toggle" id="language-toggle" aria-label="Przełącz na angielski" title="Przełącz na angielski">🇬🇧</button>
+        <div class="intro-layout">
+          <div class="hero-card">
+            <div>
+              <p class="eyebrow" id="eyebrow-text">narzędzie do gothic 1 remake</p>
+              <div class="hero-copy">
+                <div>
+                  <h1 class="title" id="hero-title">Warsztat zamka</h1>
+                  <p class="hero-lead" id="hero-lead">Nazwij skrzynkę, ustaw bieżące piny, rozpisz powiązania ruchów i zachowaj udane podejście jako notatkę terenową.</p>
+                </div>
+              </div>
+            </div>
+            <div class="hero-meta">
+              <span class="hero-chip" id="hero-chip-positions">7 pozycji na płytkę</span>
+              <span class="hero-chip" id="hero-chip-bfs">Najkrótsza ścieżka BFS</span>
+              <span class="hero-chip" id="hero-chip-history">Lokalne archiwum prób</span>
+            </div>
           </div>
-          <div class="buttons">
-            <button class="primary" id="solve-button">Run</button>
+
+          <div class="target-card">
+            <div class="target-head">
+              <span class="section-kicker" id="target-kicker">Cel</span>
+            </div>
+            <strong class="target-title" id="target-title">Ustaw każdą płytkę z powrotem na środkowym nacięciu.</strong>
+            <div class="target-state" id="target-preview">[4, 4, 4, 4, 4]</div>
+            <p class="target-note" id="target-note">Solver zawsze dąży do środkowej pozycji na każdej płytce.</p>
           </div>
         </div>
+      </div>
+    </section>
 
-        <div class="grid">
-          <label>
-            <span>Chest name / location</span>
-            <input id="chest-label" placeholder="Old camp, smithy chest">
-          </label>
-          <label>
-            <span>Tile count</span>
-            <input id="tile-count" value="5">
-          </label>
+  <section class="layout">
+    <section class="card stack config-card panel-card">
+      <div class="toolbar">
+        <div class="section-head">
+        <span class="section-kicker" id="config-kicker">Ustawienie warsztatu</span>
+        <h2 id="config-title">Opisz zamek</h2>
+        <p class="muted" id="config-lead">Wpisz nazwę skrzynki, zaznacz pozycje startowe i określ, jak każdy ruch w prawo wpływa na resztę mechanizmu.</p>
+        </div>
+        <div class="buttons">
+        <button class="primary" id="solve-button">Rozwiąż zamek</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <label>
+          <span id="chest-label-text">Nazwa / lokalizacja skrzynki</span>
+          <input id="chest-label" placeholder="Stary Obóz, kuźnia">
+        </label>
+        <label>
+          <span id="tile-count-text">Liczba płytek</span>
+          <input id="tile-count" value="5">
+        </label>
         </div>
 
         <div class="stack">
-          <div>
-            <h3>Initial state</h3>
-            <p class="muted">Choose one starting position from 1 to 7 for each tile.</p>
-          </div>
-          <div id="initial-state-grid" class="initial-state-grid"></div>
+        <div class="section-head">
+          <span class="section-kicker" id="pins-kicker">Piny</span>
+          <h3 id="initial-state-title">Stan początkowy</h3>
+          <p class="muted" id="initial-state-lead">Wybierz jedną pozycję startową od 1 do 7 dla każdej płytki.</p>
+        </div>
+        <div id="initial-state-grid" class="initial-state-grid"></div>
         </div>
 
-        <div>
-          <h3>Moves</h3>
-          <p class="muted">Each row represents moving a tile, and each cell describes how the selected tile behaves.</p>
+        <div class="section-head">
+        <span class="section-kicker" id="moves-kicker">Mapa powiązań</span>
+        <h3 id="moves-title">Ruchy</h3>
+        <p class="muted" id="moves-lead">Każdy wiersz opisuje ruch jednej płytki, a każda komórka pokazuje zachowanie wybranej płytki.</p>
         </div>
 
         <div id="moves-list" class="moves-list"></div>
+        <div class="buttons buttons-end">
+        <button class="primary" id="solve-button-bottom">Rozwiąż zamek</button>
+        </div>
       </section>
 
-      <section class="card stack result-card">
-        <h2>Result</h2>
+      <section class="card stack result-card panel-card">
+        <div class="section-head">
+        <span class="section-kicker" id="result-kicker">Odczyt solvera</span>
+        <h2 id="result-title">Najkrótsza ścieżka</h2>
+        <p class="muted" id="result-lead">Po lewej sprawdzisz aktywne rozwiązanie, a po prawej wznowisz zapisane konfiguracje z archiwum.</p>
+        </div>
         <div class="result-layout">
-          <div class="result-main">
-            <div id="message-box"></div>
-            <div id="result-root" class="stack"></div>
+        <div class="result-main">
+          <div id="message-box"></div>
+          <div id="result-root" class="stack"></div>
+        </div>
+        <aside class="history-panel">
+          <div class="section-head">
+            <span class="section-kicker" id="archive-kicker">Archiwum</span>
+            <h3 id="archive-title">Zapisane próby</h3>
+            <p class="muted" id="archive-lead">Przywróć dokładną konfigurację wraz z zapisanym rozwiązaniem albo usuń niepotrzebne wpisy.</p>
           </div>
-          <aside class="history-panel">
-            <div>
-              <h3>History</h3>
-              <p class="muted">Click an entry to restore the exact config and result.</p>
-            </div>
-            <div id="history-list" class="history-list"></div>
-          </aside>
+          <div id="history-list" class="history-list"></div>
+        </aside>
         </div>
       </section>
     </section>
@@ -962,24 +1272,243 @@
     };
 
     const elements = {
+      languageToggle: document.getElementById("language-toggle"),
+      eyebrowText: document.getElementById("eyebrow-text"),
+      heroTitle: document.getElementById("hero-title"),
+      heroLead: document.getElementById("hero-lead"),
+      heroChipPositions: document.getElementById("hero-chip-positions"),
+      heroChipBfs: document.getElementById("hero-chip-bfs"),
+      heroChipHistory: document.getElementById("hero-chip-history"),
+      targetKicker: document.getElementById("target-kicker"),
+      targetTitle: document.getElementById("target-title"),
+      targetNote: document.getElementById("target-note"),
+      configKicker: document.getElementById("config-kicker"),
+      configTitle: document.getElementById("config-title"),
+      configLead: document.getElementById("config-lead"),
+      chestLabelText: document.getElementById("chest-label-text"),
       chestLabel: document.getElementById("chest-label"),
+      tileCountText: document.getElementById("tile-count-text"),
       tileCount: document.getElementById("tile-count"),
+      pinsKicker: document.getElementById("pins-kicker"),
+      initialStateTitle: document.getElementById("initial-state-title"),
+      initialStateLead: document.getElementById("initial-state-lead"),
       initialStateGrid: document.getElementById("initial-state-grid"),
+      movesKicker: document.getElementById("moves-kicker"),
+      movesTitle: document.getElementById("moves-title"),
+      movesLead: document.getElementById("moves-lead"),
       targetPreview: document.getElementById("target-preview"),
       movesList: document.getElementById("moves-list"),
+      resultKicker: document.getElementById("result-kicker"),
+      resultTitle: document.getElementById("result-title"),
+      resultLead: document.getElementById("result-lead"),
       messageBox: document.getElementById("message-box"),
       resultRoot: document.getElementById("result-root"),
+      archiveKicker: document.getElementById("archive-kicker"),
+      archiveTitle: document.getElementById("archive-title"),
+      archiveLead: document.getElementById("archive-lead"),
       historyList: document.getElementById("history-list"),
       solveButton: document.getElementById("solve-button"),
+      solveButtonBottom: document.getElementById("solve-button-bottom"),
     };
 
     const HISTORY_STORAGE_KEY = "gothic-lockpicker-history";
     const HISTORY_LIMIT = 12;
+    const translations = {
+      pl: {
+        documentTitle: "Pomocnik otwierania zamków",
+        switchLanguageLabel: "Przełącz na angielski",
+        topEyebrow: "narzędzie do gothic 1 remake",
+        heroTitle: "Lock mechanism bench",
+        heroLead: "Nazwij skrzynkę, ustaw bieżące piny, rozpisz powiązania ruchów i zachowaj udane podejście jako notatkę terenową.",
+        heroChipPositions: "7 pozycji na płytkę",
+        heroChipBfs: "Najkrótsza ścieżka BFS",
+        heroChipHistory: "Lokalne archiwum prób",
+        targetKicker: "Cel",
+        targetTitle: "Ustaw każdą płytkę z powrotem na środkowym nacięciu.",
+        targetNote: "Solver zawsze dąży do środkowej pozycji na każdej płytce.",
+        configKicker: "Skrzynka",
+        configTitle: "Opisz skrzynkę",
+        configLead: "Wpisz nazwę skrzynki, zaznacz pozycje startowe i określ, jak każdy ruch w prawo wpływa na resztę mechanizmu.",
+        solveButton: "Rozwiąż zamek",
+        chestLabel: "Nazwa / lokalizacja skrzynki",
+        chestPlaceholder: "Stary Obóz, kuźnia",
+        tileCount: "Liczba płytek",
+        pinsKicker: "Piny",
+        initialStateTitle: "Stan początkowy",
+        initialStateLead: "Wybierz jedną pozycję startową od 1 do 7 dla każdej płytki.",
+        movesKicker: "Mapa powiązań",
+        movesTitle: "Ruchy",
+        movesLead: "Każdy wiersz opisuje ruch jednej płytki, a każda komórka pokazuje zachowanie wybranej płytki.",
+        resultKicker: "Odczyt solvera",
+        resultTitle: "Najkrótsza ścieżka",
+        resultLead: "Po lewej sprawdzisz aktywne rozwiązanie, a po prawej wznowisz zapisane konfiguracje z archiwum.",
+        archiveKicker: "Archiwum",
+        archiveTitle: "Zapisane próby",
+        archiveLead: "Przywróć dokładną konfigurację wraz z zapisanym rozwiązaniem albo usuń niepotrzebne wpisy.",
+        historyEmpty: "Brak zapisanych prób w tej sesji.",
+        historyRun: "Podejście {n}",
+        delete: "Usuń",
+        invalidTileCount: "Liczba płytek musi być dodatnią liczbą całkowitą.",
+        invalidInitialStateLength: "Stan początkowy musi zawierać tyle wartości, ile jest płytek.",
+        invalidInitialStateValue: "Każda pozycja początkowa musi być liczbą całkowitą od 1 do 7.",
+        invalidTargetOrInitial: "Stan początkowy lub docelowy jest nieprawidłowy.",
+        moveHelpSame: "taki sam kierunek",
+        moveHelpOpposite: "przeciwny kierunek",
+        moveHelpNone: "brak ruchu",
+        sameLabel: "ZG",
+        oppositeLabel: "PR",
+        noneLabel: "0",
+        moveSameTitle: "Porusza się w tym samym kierunku",
+        moveOppositeTitle: "Porusza się w przeciwnym kierunku",
+        moveNoneTitle: "Nie porusza się",
+        moveAria: "Ruch {move}R dla płytki {tile}: {title}",
+        initialStateAria: "Stan początkowy dla płytki {tile}: pozycja {position}",
+        moveTableCorner: "Ruch \\ płytka",
+        moveRowLabel: "Gdy poruszam płytkę P{move}, płytka PX wykonuje...",
+        tileLabel: "Płytka P{tile}",
+        tableTile: "Płytka",
+        noSolution: "Nie znaleziono rozwiązania.",
+        statStart: "Start",
+        statTarget: "Cel",
+        statLength: "Długość",
+        statMoves: "Ruchy",
+        resultStep: "Krok",
+        resultMove: "Ruch",
+        resultState: "Stan",
+        resultStartMove: "START",
+        targetUnavailable: "—",
+      },
+      en: {
+        documentTitle: "Lock mechanism bench",
+        switchLanguageLabel: "Switch to Polish",
+        topEyebrow: "field utility for gothic 1 remake",
+        heroTitle: "Lock mechanism bench",
+        heroLead: "Name the chest, set the live pins, map the coupled plate movement, and keep the successful route as a reusable field note.",
+        heroChipPositions: "7 positions per plate",
+        heroChipBfs: "Shortest-path BFS",
+        heroChipHistory: "Local run archive",
+        targetKicker: "Target",
+        targetTitle: "Bring every plate back to the center notch.",
+        targetNote: "The solver always aims for the middle position on every tile.",
+        configKicker: "Chest setup",
+        configTitle: "Describe the chest",
+        configLead: "Enter the chest label, mark the starting pins, then define how each rightward move drags the rest of the mechanism.",
+        solveButton: "Solve chest",
+        chestLabel: "Chest name / location",
+        chestPlaceholder: "Old camp, smithy chest",
+        tileCount: "Tile count",
+        pinsKicker: "Pins",
+        initialStateTitle: "Initial state",
+        initialStateLead: "Choose one starting position from 1 to 7 for each tile.",
+        movesKicker: "Coupling map",
+        movesTitle: "Moves",
+        movesLead: "Each row represents moving a tile, and each cell describes how the selected tile behaves.",
+        resultKicker: "Solve readout",
+        resultTitle: "Shortest route",
+        resultLead: "Review the active solution on the left and reopen any saved chest snapshot from the archive.",
+        archiveKicker: "Archive",
+        archiveTitle: "Saved runs",
+        archiveLead: "Restore an exact configuration and its recorded solution, or clear stale notes.",
+        historyEmpty: "No runs saved in this session yet.",
+        historyRun: "Run {n}",
+        delete: "Delete",
+        invalidTileCount: "Tile count must be a positive integer.",
+        invalidInitialStateLength: "The initial state must contain as many values as there are tiles.",
+        invalidInitialStateValue: "Each initial state position must be an integer from 1 to 7.",
+        invalidTargetOrInitial: "The initial or target state is invalid.",
+        moveHelpSame: "same direction",
+        moveHelpOpposite: "opposite direction",
+        moveHelpNone: "no movement",
+        sameLabel: "SAME",
+        oppositeLabel: "OPP",
+        noneLabel: "0",
+        moveSameTitle: "Moves in the same direction",
+        moveOppositeTitle: "Moves in the opposite direction",
+        moveNoneTitle: "No movement",
+        moveAria: "Move {move}R for tile {tile}: {title}",
+        initialStateAria: "Initial state for tile {tile}: position {position}",
+        moveTableCorner: "Move \\ tile",
+        moveRowLabel: "When I move tile P{move}, tile PX moves...",
+        tileLabel: "Tile P{tile}",
+        tableTile: "Tile",
+        noSolution: "No solution found.",
+        statStart: "Start",
+        statTarget: "Target",
+        statLength: "Length",
+        statMoves: "Moves",
+        resultStep: "Step",
+        resultMove: "Move",
+        resultState: "State",
+        resultStartMove: "START",
+        targetUnavailable: "—",
+      },
+    };
+    let currentLanguage = "pl";
     let editableMoves = [];
     let initialStateValues = [];
+    let lastRenderedResult;
+
+    function t(key, params = {}) {
+      const template = translations[currentLanguage][key] ?? key;
+      return template.replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ""));
+    }
 
     function formatState(state) {
       return `[${state.join(", ")}]`;
+    }
+
+    function renderLanguageToggle() {
+      const nextFlag = currentLanguage === "pl" ? "🇬🇧" : "🇵🇱";
+      const label = t("switchLanguageLabel");
+      elements.languageToggle.textContent = nextFlag;
+      elements.languageToggle.setAttribute("aria-label", label);
+      elements.languageToggle.title = label;
+    }
+
+    function applyStaticTranslations() {
+      document.documentElement.lang = currentLanguage;
+      document.title = t("documentTitle");
+      elements.eyebrowText.textContent = t("topEyebrow");
+      elements.heroTitle.textContent = t("heroTitle");
+      elements.heroLead.textContent = t("heroLead");
+      elements.heroChipPositions.textContent = t("heroChipPositions");
+      elements.heroChipBfs.textContent = t("heroChipBfs");
+      elements.heroChipHistory.textContent = t("heroChipHistory");
+      elements.targetKicker.textContent = t("targetKicker");
+      elements.targetTitle.textContent = t("targetTitle");
+      elements.targetNote.textContent = t("targetNote");
+      elements.configKicker.textContent = t("configKicker");
+      elements.configTitle.textContent = t("configTitle");
+      elements.configLead.textContent = t("configLead");
+      elements.solveButton.textContent = t("solveButton");
+      elements.solveButtonBottom.textContent = t("solveButton");
+      elements.chestLabelText.textContent = t("chestLabel");
+      elements.chestLabel.placeholder = t("chestPlaceholder");
+      elements.tileCountText.textContent = t("tileCount");
+      elements.pinsKicker.textContent = t("pinsKicker");
+      elements.initialStateTitle.textContent = t("initialStateTitle");
+      elements.initialStateLead.textContent = t("initialStateLead");
+      elements.movesKicker.textContent = t("movesKicker");
+      elements.movesTitle.textContent = t("movesTitle");
+      elements.movesLead.textContent = t("movesLead");
+      elements.resultKicker.textContent = t("resultKicker");
+      elements.resultTitle.textContent = t("resultTitle");
+      elements.resultLead.textContent = t("resultLead");
+      elements.archiveKicker.textContent = t("archiveKicker");
+      elements.archiveTitle.textContent = t("archiveTitle");
+      elements.archiveLead.textContent = t("archiveLead");
+      renderLanguageToggle();
+    }
+
+    function applyLanguage() {
+      applyStaticTranslations();
+      renderInitialStateInputs();
+      renderMoves();
+      renderHistory();
+      renderTargetPreview();
+      if (lastRenderedResult !== undefined) {
+        renderResult(lastRenderedResult);
+      }
     }
 
     function createEditableMoves(definition) {
@@ -1143,7 +1672,7 @@
       if (entries.length === 0) {
         const box = document.createElement("div");
         box.className = "message";
-        box.textContent = "No runs saved in this session yet.";
+        box.textContent = t("historyEmpty");
         elements.historyList.appendChild(box);
         return;
       }
@@ -1151,7 +1680,7 @@
       entries.forEach((entry, index) => {
         const item = document.createElement("div");
         item.className = "history-item";
-        const title = entry.config.chestLabel?.trim() || `Run ${entries.length - index}`;
+        const title = entry.config.chestLabel?.trim() || t("historyRun", { n: entries.length - index });
 
         const header = document.createElement("div");
         header.className = "history-item-header";
@@ -1166,7 +1695,7 @@
         const deleteButton = document.createElement("button");
         deleteButton.type = "button";
         deleteButton.className = "history-delete";
-        deleteButton.textContent = "Delete";
+        deleteButton.textContent = t("delete");
         deleteButton.addEventListener("click", () => {
           deleteHistoryEntry(index);
         });
@@ -1194,7 +1723,7 @@
     function pushHistoryEntry(config, result) {
       const entries = loadHistoryEntries();
       entries.unshift({
-        savedAt: new Date().toLocaleString(),
+        savedAt: new Date().toLocaleString(currentLanguage === "pl" ? "pl-PL" : "en-GB"),
         config,
         result: createSerializableResult(result),
       });
@@ -1293,7 +1822,7 @@
 
     function analyzeShortestSolutions(initialState, targetState, config) {
       if (!isValidState(initialState, config) || !isValidState(targetState, config)) {
-        throw new Error("The initial or target state is invalid.");
+        throw new Error(t("invalidTargetOrInitial"));
       }
 
       const startKey = serializeState(initialState);
@@ -1373,15 +1902,15 @@
       const initialState = initialStateValues.map((value) => Number(value));
 
       if (!Number.isInteger(tileCount) || tileCount < 1) {
-        throw new Error("Tile count must be a positive integer.");
+        throw new Error(t("invalidTileCount"));
       }
 
       if (initialState.length !== tileCount) {
-        throw new Error("The initial state must contain as many values as there are tiles.");
+        throw new Error(t("invalidInitialStateLength"));
       }
 
       if (initialState.some((value) => !Number.isInteger(value) || value < 1 || value > 7)) {
-        throw new Error("Each initial state position must be an integer from 1 to 7.");
+        throw new Error(t("invalidInitialStateValue"));
       }
 
       const rightMoves = buildRightMovesFromEditable();
@@ -1409,7 +1938,7 @@
       input.name = `move-${move.id}-${columnIndex + 1}`;
       input.value = option.value;
       input.checked = delta === option.delta;
-      input.setAttribute("aria-label", `Move ${move.id}R for tile ${columnIndex + 1}: ${option.title}`);
+      input.setAttribute("aria-label", t("moveAria", { move: move.id, tile: columnIndex + 1, title: option.title }));
       input.addEventListener("change", () => {
         if (input.checked) {
           move.deltas[columnIndex] = option.delta;
@@ -1433,7 +1962,7 @@
       input.name = `initial-state-${tileIndex + 1}`;
       input.value = String(position);
       input.checked = currentValue === String(position);
-      input.setAttribute("aria-label", `Initial state for tile ${tileIndex + 1}: position ${position}`);
+      input.setAttribute("aria-label", t("initialStateAria", { tile: tileIndex + 1, position }));
       input.addEventListener("change", () => {
         if (input.checked) {
           initialStateValues[tileIndex] = input.value;
@@ -1454,12 +1983,12 @@
       const help = document.createElement("div");
       help.className = "moves-help";
       help.innerHTML =
-        "<span><strong>SAME</strong> = same direction</span><span><strong>OPP</strong> = opposite direction</span><span><strong>0</strong> = no movement</span>";
+        `<span><strong>${t("sameLabel")}</strong> = ${t("moveHelpSame")}</span><span><strong>${t("oppositeLabel")}</strong> = ${t("moveHelpOpposite")}</span><span><strong>${t("noneLabel")}</strong> = ${t("moveHelpNone")}</span>`;
 
       const options = [
-        { value: "same", label: "SAME", delta: -1, title: "Moves in the same direction" },
-        { value: "opposite", label: "OPP", delta: 1, title: "Moves in the opposite direction" },
-        { value: "none", label: "0", delta: 0, title: "No movement" },
+        { value: "same", label: t("sameLabel"), delta: -1, title: t("moveSameTitle") },
+        { value: "opposite", label: t("oppositeLabel"), delta: 1, title: t("moveOppositeTitle") },
+        { value: "none", label: t("noneLabel"), delta: 0, title: t("moveNoneTitle") },
       ];
 
       const tableWrap = document.createElement("div");
@@ -1471,7 +2000,7 @@
       const thead = document.createElement("thead");
       const headRow = document.createElement("tr");
       const corner = document.createElement("th");
-      corner.textContent = "Move \\ tile";
+      corner.textContent = t("moveTableCorner");
       headRow.appendChild(corner);
 
       editableMoves.forEach((move) => {
@@ -1492,20 +2021,20 @@
         const rowHeader = document.createElement("th");
         rowHeader.className = "moves-axis";
         rowHeader.scope = "row";
-        rowHeader.textContent = `When I move tile P${move.id}, tile PX moves...`;
+        rowHeader.textContent = t("moveRowLabel", { move: move.id });
         row.appendChild(rowHeader);
 
         move.deltas.forEach((delta, columnIndex) => {
           const cell = document.createElement("td");
           cell.className = "matrix-cell";
-          cell.setAttribute("data-tile", `Tile P${columnIndex + 1}`);
+          cell.setAttribute("data-tile", t("tileLabel", { tile: columnIndex + 1 }));
           const isSelfMove = move.id === columnIndex + 1;
 
           if (isSelfMove) {
             const placeholder = document.createElement("div");
             placeholder.className = "matrix-placeholder";
-            placeholder.textContent = "SAME";
-            placeholder.title = "Moves in the same direction";
+            placeholder.textContent = t("sameLabel");
+            placeholder.title = t("moveSameTitle");
             cell.appendChild(placeholder);
             row.appendChild(cell);
             return;
@@ -1541,7 +2070,7 @@
       const thead = document.createElement("thead");
       const headRow = document.createElement("tr");
       const corner = document.createElement("th");
-      corner.textContent = "Tile";
+      corner.textContent = t("tableTile");
       headRow.appendChild(corner);
 
       Array.from({ length: 7 }, (_, index) => index + 1).forEach((position) => {
@@ -1584,7 +2113,7 @@
         const config = buildConfigFromForm();
         elements.targetPreview.textContent = formatState(config.targetState);
       } catch {
-        elements.targetPreview.textContent = "—";
+        elements.targetPreview.textContent = t("targetUnavailable");
       }
     }
 
@@ -1600,20 +2129,21 @@
 
     function renderResult(result) {
       clearNode(elements.resultRoot);
+      lastRenderedResult = result;
 
       if (!result) {
         const box = document.createElement("div");
         box.className = "message";
-        box.textContent = "No solution found.";
+        box.textContent = t("noSolution");
         elements.resultRoot.appendChild(box);
         return;
       }
 
       const stats = [
-        ["Start", formatState(result.solution.states[0])],
-        ["Target", formatState(result.solution.states[result.solution.states.length - 1])],
-        ["Length", String(result.shortestLength)],
-        ["Moves", String(result.solution.moves.length)],
+        [t("statStart"), formatState(result.solution.states[0])],
+        [t("statTarget"), formatState(result.solution.states[result.solution.states.length - 1])],
+        [t("statLength"), String(result.shortestLength)],
+        [t("statMoves"), String(result.solution.moves.length)],
       ];
 
       const statsGrid = document.createElement("div");
@@ -1638,9 +2168,9 @@
       table.innerHTML = `
         <thead>
           <tr>
-            <th>Step</th>
-            <th>Move</th>
-            <th>State</th>
+            <th>${t("resultStep")}</th>
+            <th>${t("resultMove")}</th>
+            <th>${t("resultState")}</th>
           </tr>
         </thead>
         <tbody></tbody>
@@ -1651,9 +2181,9 @@
       result.solution.states.forEach((state, index) => {
         const row = document.createElement("tr");
         row.innerHTML = `
-          <td data-label="Step"><span class="step-badge">${index}</span></td>
-          <td data-label="Move"><span class="move-badge${index === 0 ? " start-badge" : ""}">${index === 0 ? "START" : result.solution.moves[index - 1]}</span></td>
-          <td data-label="State"><code class="state-code">${formatState(state)}</code></td>
+          <td class="result-step-cell" data-label="${t("resultStep")}"><span class="step-badge">${index}</span></td>
+          <td class="result-move-cell" data-label="${t("resultMove")}"><span class="move-badge${index === 0 ? " start-badge" : ""}">${index === 0 ? t("resultStartMove") : result.solution.moves[index - 1]}</span></td>
+          <td class="result-state-cell" data-label="${t("resultState")}"><code class="state-code">${formatState(state)}</code></td>
         `;
         tbody.appendChild(row);
       });
@@ -1692,7 +2222,13 @@
       );
     }
 
+    elements.languageToggle.addEventListener("click", () => {
+      currentLanguage = currentLanguage === "pl" ? "en" : "pl";
+      applyLanguage();
+    });
+
     elements.solveButton.addEventListener("click", solveFromForm);
+    elements.solveButtonBottom.addEventListener("click", solveFromForm);
 
     elements.tileCount.addEventListener("input", () => {
       const tileCount = Number(elements.tileCount.value);
@@ -1704,6 +2240,7 @@
     });
 
     resetForm();
+    applyStaticTranslations();
   </script>
 </body>
 </html>
